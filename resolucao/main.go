@@ -35,6 +35,7 @@ var (
 
 	chamadosPorID hashChamados
 	expiraEm      [][]int
+	totalTurnos   int
 
 	bufAmbulancias []Ambulancia
 	camposBuf      [][]byte
@@ -103,18 +104,20 @@ func main() {
 }
 
 func jogarTurno(turno int, ambulancias []Ambulancia) {
+	coordenarAlvos(turno, ambulancias)
 	for _, ambulancia := range ambulancias {
 		mov := "P"
 		if ambulancia.Livre {
-			melhorChamadoComum := chamadosComuns.buscaMelhor(ambulancia.ponto(), turno)
-			melhorChamadoGrave := chamadosGraves.buscaMelhor(ambulancia.ponto(), turno)
-
-			escolhido := melhorDosMelhores(melhorChamadoComum, melhorChamadoGrave, ambulancia)
-			if escolhido != nil {
-				mov = direcao(ambulancia.X, ambulancia.Y, escolhido.X, escolhido.Y)
+			rota := &rotas[ambulancia.ID]
+			if rota.alvo.ID != 0 && rota.indice < len(rota.celulas) {
+				x, y := coordenadas(int(rota.celulas[rota.indice]))
+				mov = direcao(ambulancia.X, ambulancia.Y, x, y)
 			}
 		} else {
-			mov = passoParaHospital(ambulancia);
+			rotas[ambulancia.ID].alvo = Chamado{}
+			rotas[ambulancia.ID].celulas = rotas[ambulancia.ID].celulas[:0]
+			rotas[ambulancia.ID].indice = 0
+			mov = passoParaHospital(ambulancia)
 		}
 		fmt.Fprintln(escritor, ambulancia.ID, mov)
 	}
@@ -202,7 +205,8 @@ func direcao(x, y, alvoX, alvoY int) string {
 func lerInicio() {
 	inicio := lerCampos()
 	iniciarGrade(inteiro(inicio[1]), inteiro(inicio[2]))
-	expiraEm = make([][]int, inteiro(inicio[3])+1)
+	totalTurnos = inteiro(inicio[3])
+	expiraEm = make([][]int, totalTurnos+1)
 
 	h := inteiro(lerCampos()[1])
 	for i := 0; i < h; i++ {
@@ -211,6 +215,7 @@ func lerInicio() {
 	}
 
 	k := inteiro(lerCampos()[1])
+	rotas = make([]rotaAmbulancia, k)
 	for i := 0; i < k; i++ {
 		lerCampos()
 	}
@@ -272,7 +277,7 @@ func passoParaHospital(ambulancia Ambulancia) string {
 
 	opcoes := [4]struct {
 		deslocamentoX, deslocamentoY int
-		movimentoAFazer    string
+		movimentoAFazer              string
 	}{
 		{1, 0, "L"}, {-1, 0, "O"}, {0, 1, "S"}, {0, -1, "N"},
 	}
@@ -296,7 +301,6 @@ func passoParaHospital(ambulancia Ambulancia) string {
 	}
 	return melhorMov
 }
-
 
 func chamadoEhGrave(chamado Chamado) bool {
 	return chamado.Valor >= limiarGrave

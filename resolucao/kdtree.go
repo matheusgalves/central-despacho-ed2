@@ -1,5 +1,7 @@
 package main
 
+import "slices"
+
 const DIMENSOES = 2
 
 type Ponto struct {
@@ -40,7 +42,11 @@ type KDTree struct {
 }
 
 func (arvore *KDTree) buscaMelhor(consulta Ponto, turno int) *Chamado {
-	melhor := buscaMaisProximoRecursivo(arvore.raiz, consulta, turno, 0, nil)
+	return arvore.buscaSemDescartados(consulta, turno, nil)
+}
+
+func (arvore *KDTree) buscaSemDescartados(consulta Ponto, turno int, descartados []int) *Chamado {
+	melhor := buscaMaisProximoRecursivo(arvore.raiz, consulta, turno, 0, nil, descartados)
 	if melhor == nil {
 		return nil
 	}
@@ -59,13 +65,13 @@ func chamadoAlcancavel(turno, prazo, distancia int) bool {
 	return prazo >= turno && distancia <= prazo-turno+1
 }
 
-func buscaMaisProximoRecursivo(no *No, consulta Ponto, turno, profundidade int, melhor *No) *No {
+func buscaMaisProximoRecursivo(no *No, consulta Ponto, turno, profundidade int, melhor *No, descartados []int) *No {
 	if no == nil {
 		return melhor
 	}
 
 	distancia := no.chamado.ponto().manhattan(consulta)
-	if chamadoAlcancavel(turno, no.chamado.Prazo, distancia) &&
+	if chamadoAlcancavel(turno, no.chamado.Prazo, distancia) && !slices.Contains(descartados, no.chamado.ID) &&
 		(melhor == nil || distancia < melhor.chamado.ponto().manhattan(consulta)) {
 		melhor = no
 	}
@@ -78,10 +84,10 @@ func buscaMaisProximoRecursivo(no *No, consulta Ponto, turno, profundidade int, 
 		proximo, oposto = no.dir, no.esq
 	}
 
-	melhor = buscaMaisProximoRecursivo(proximo, consulta, turno, profundidade+1, melhor)
+	melhor = buscaMaisProximoRecursivo(proximo, consulta, turno, profundidade+1, melhor, descartados)
 
 	if melhor == nil || abs(diferenca) < melhor.chamado.ponto().manhattan(consulta) {
-		melhor = buscaMaisProximoRecursivo(oposto, consulta, turno, profundidade+1, melhor)
+		melhor = buscaMaisProximoRecursivo(oposto, consulta, turno, profundidade+1, melhor, descartados)
 	}
 
 	return melhor
