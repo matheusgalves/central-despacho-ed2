@@ -1,8 +1,13 @@
 package main
 
+type registroChamado struct {
+	Ponto
+	grave bool
+}
+
 type hashChamados struct {
 	chaves  []int
-	valores []Ponto
+	valores []registroChamado
 	ocupada []bool
 	n       int
 }
@@ -10,7 +15,7 @@ type hashChamados struct {
 func novaHashChamados(m int) hashChamados {
 	return hashChamados{
 		chaves:  make([]int, m),
-		valores: make([]Ponto, m),
+		valores: make([]registroChamado, m),
 		ocupada: make([]bool, m),
 	}
 }
@@ -39,7 +44,7 @@ func (t *hashChamados) posicao(k int) int {
 	return p
 }
 
-func (t *hashChamados) insere(k int, v Ponto) {
+func (t *hashChamados) insere(k int, v registroChamado) {
 	if t.m() == 0 {
 		*t = novaHashChamados(1031)
 	}
@@ -70,13 +75,13 @@ func (t *hashChamados) redimensiona(m int) {
 	*t = nova
 }
 
-func (t *hashChamados) retira(k int) (Ponto, bool) {
+func (t *hashChamados) retira(k int) (registroChamado, bool) {
 	if t.m() == 0 {
-		return Ponto{}, false
+		return registroChamado{}, false
 	}
 	p := t.posicao(k)
 	if !t.ocupada[p] {
-		return Ponto{}, false
+		return registroChamado{}, false
 	}
 
 	valor := t.valores[p]

@@ -69,7 +69,7 @@ func main() {
 				chamadosComuns.insere(chamado)
 			}
 
-			chamadosPorID.insere(chamado.ID, chamado.ponto())
+			chamadosPorID.insere(chamado.ID, registroChamado{Ponto: chamado.ponto(), grave: chamadoEhGrave(chamado)})
 
 			if chamado.Prazo < len(expiraEm) {
 				expiraEm[chamado.Prazo] = append(expiraEm[chamado.Prazo], chamado.ID)
@@ -234,40 +234,21 @@ func removerPorID(id int) {
 	if !encontrado {
 		return
 	}
-	chamadosGraves.remove(Chamado{ID: id, X: ponto.X, Y: ponto.Y})
-	chamadosComuns.remove(Chamado{ID: id, X: ponto.X, Y: ponto.Y})
+	arvore := &chamadosComuns
+	if ponto.grave {
+		arvore = &chamadosGraves
+	}
+	arvore.remove(Chamado{ID: id, X: ponto.X, Y: ponto.Y})
 }
 
 func removerExpirados(turno int) {
 	prazoVencido := turno - 1
 	for _, id := range expiraEm[prazoVencido] {
-		if ponto, encontrado := chamadosPorID.retira(id); encontrado {
+		if ponto, encontrado := chamadosPorID.retira(id); encontrado && ponto.grave {
 			chamadosGraves.remove(Chamado{ID: id, X: ponto.X, Y: ponto.Y})
 		}
 	}
 	expiraEm[prazoVencido] = nil
-}
-
-func melhorDosMelhores(chamadoComum, chamadoGrave *Chamado, ambulancia Ambulancia) *Chamado {
-	if chamadoComum == nil {
-		return chamadoGrave
-	}
-	if chamadoGrave == nil {
-		return chamadoComum
-	}
-
-	if calculaNota(*chamadoGrave, ambulancia) >= calculaNota(*chamadoComum, ambulancia) {
-		return chamadoGrave
-	}
-
-	return chamadoComum
-}
-
-func calculaNota(chamado Chamado, ambulancia Ambulancia) float64 {
-	distanciaAteChamado := ambulancia.ponto().manhattan(chamado.ponto())
-	distanciaChamadoAteHospital := int(distHospital[celula(chamado.X, chamado.Y)])
-
-	return float64(chamado.Valor) / float64(distanciaAteChamado+distanciaChamadoAteHospital+1)
 }
 
 func passoParaHospital(ambulancia Ambulancia) string {

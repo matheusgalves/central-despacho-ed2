@@ -170,7 +170,7 @@ func taxaDaRota(c Chamado, movimentos int) float64 {
 	return float64(c.Valor) / float64(movimentos+int(distHospital[celula(c.X, c.Y)])+1)
 }
 
-func movimentoParaChamado(a Ambulancia, turno int) string {
+func planejarRota(a Ambulancia, turno int) {
 	rota := &rotas[a.ID]
 	posicao := int32(celula(a.X, a.Y))
 	// Só confirma o passo após receber a posição real do servidor.
@@ -206,9 +206,4 @@ func movimentoParaChamado(a Ambulancia, turno int) string {
 			rota.origem = posicao
 		}
 	}
-	if rota.alvo.ID == 0 || rota.indice == len(rota.celulas) {
-		return "P"
-	}
-	x, y := coordenadas(int(rota.celulas[rota.indice]))
-	return direcao(a.X, a.Y, x, y)
 }

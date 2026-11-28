@@ -27,10 +27,6 @@ func (ambulancia Ambulancia) ponto() Ponto {
 	return Ponto{X: ambulancia.X, Y: ambulancia.Y}
 }
 
-func (hospital Hospital) ponto() Ponto {
-	return Ponto{X: hospital.X, Y: hospital.Y}
-}
-
 type No struct {
 	chamado Chamado
 	esq     *No
@@ -39,10 +35,6 @@ type No struct {
 
 type KDTree struct {
 	raiz *No
-}
-
-func (arvore *KDTree) buscaMelhor(consulta Ponto, turno int) *Chamado {
-	return arvore.buscaSemDescartados(consulta, turno, nil)
 }
 
 func (arvore *KDTree) buscaSemDescartados(consulta Ponto, turno int, descartados []int) *Chamado {
