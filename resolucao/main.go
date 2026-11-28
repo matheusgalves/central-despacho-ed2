@@ -25,11 +25,6 @@ type Hospital struct {
 	X, Y int
 }
 
-type destinoHospital struct {
-	hospital Hospital
-	definido bool
-}
-
 var (
 	leitor   *bufio.Scanner
 	escritor *bufio.Writer
@@ -40,7 +35,6 @@ var (
 
 	chamadosPorID hashChamados
 	expiraEm      [][]int
-	destinos      []destinoHospital
 
 	bufAmbulancias []Ambulancia
 	camposBuf      [][]byte
@@ -112,7 +106,6 @@ func jogarTurno(turno int, ambulancias []Ambulancia) {
 	for _, ambulancia := range ambulancias {
 		mov := "P"
 		if ambulancia.Livre {
-			destinos[ambulancia.ID] = destinoHospital{}
 			melhorChamadoComum := chamadosComuns.buscaMelhor(ambulancia.ponto(), turno)
 			melhorChamadoGrave := chamadosGraves.buscaMelhor(ambulancia.ponto(), turno)
 
@@ -218,7 +211,6 @@ func lerInicio() {
 	}
 
 	k := inteiro(lerCampos()[1])
-	destinos = make([]destinoHospital, k)
 	for i := 0; i < k; i++ {
 		lerCampos()
 	}
@@ -296,6 +288,7 @@ func passoParaHospital(ambulancia Ambulancia) string {
 		}
 
 		distancia := distHospital[celula(x, y)]
+		// maior ou igual a zero: não é um bloqueio, que consideramos como -1 :)
 		if distancia >= 0 && distancia < melhorDist {
 			melhorDist = distancia
 			melhorMov = opcao.movimentoAFazer
@@ -304,19 +297,6 @@ func passoParaHospital(ambulancia Ambulancia) string {
 	return melhorMov
 }
 
-func hospitalMaisProximo(ponto Ponto) Hospital {
-	melhor := hospitais[0]
-	melhorDistancia := ponto.manhattan(melhor.ponto())
-
-	for _, h := range hospitais[1:] {
-		if d := ponto.manhattan(h.ponto()); d < melhorDistancia {
-			melhor = h
-			melhorDistancia = d
-		}
-	}
-
-	return melhor
-}
 
 func chamadoEhGrave(chamado Chamado) bool {
 	return chamado.Valor >= limiarGrave
