@@ -10,6 +10,10 @@ func celula(x, y int) int {
 	return y*largura + x
 }
 
+func coordenadas(c int) (int, int) {
+	return c % largura, c / largura
+}
+
 func dentroDoMapa(x, y int) bool {
 	return x >= 0 && y >= 0 && x < largura && y < altura
 }
@@ -45,7 +49,7 @@ func bfsHospitais() []int32 {
 
 	for inicio := 0; inicio < len(fila); inicio++ {
 		c := int(fila[inicio])
-		x, y := c%largura, c/largura
+		x, y := coordenadas(c)
 		vizinhos := [4][2]int{{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}}
 		for _, v := range vizinhos {
 			if !dentroDoMapa(v[0], v[1]) {
