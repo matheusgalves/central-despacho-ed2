@@ -121,12 +121,7 @@ func jogarTurno(turno int, ambulancias []Ambulancia) {
 				mov = direcao(ambulancia.X, ambulancia.Y, escolhido.X, escolhido.Y)
 			}
 		} else {
-			destino := &destinos[ambulancia.ID]
-			if !destino.definido {
-				destino.hospital = hospitalMaisProximo(ambulancia.ponto())
-				destino.definido = true
-			}
-			mov = direcao(ambulancia.X, ambulancia.Y, destino.hospital.X, destino.hospital.Y)
+			mov = passoParaHospital(ambulancia);
 		}
 		fmt.Fprintln(escritor, ambulancia.ID, mov)
 	}
@@ -276,6 +271,37 @@ func calculaNota(chamado Chamado, ambulancia Ambulancia) float64 {
 	distanciaChamadoAteHospital := hospitalMaisProximo(chamado.ponto()).ponto().manhattan(chamado.ponto())
 
 	return float64(chamado.Valor) / float64(distanciaAteChamado+distanciaChamadoAteHospital+1)
+}
+
+func passoParaHospital(ambulancia Ambulancia) string {
+	if distHospital[celula(ambulancia.X, ambulancia.Y)] == 0 {
+		return "P"
+	}
+
+	opcoes := [4]struct {
+		deslocamentoX, deslocamentoY int
+		movimentoAFazer    string
+	}{
+		{1, 0, "L"}, {-1, 0, "O"}, {0, 1, "S"}, {0, -1, "N"},
+	}
+
+	melhorMov := "P"
+	melhorDist := distHospital[celula(ambulancia.X, ambulancia.Y)]
+	for _, opcao := range opcoes {
+		x := ambulancia.X + opcao.deslocamentoX
+		y := ambulancia.Y + opcao.deslocamentoY
+
+		if !dentroDoMapa(x, y) {
+			continue
+		}
+
+		distancia := distHospital[celula(x, y)]
+		if distancia >= 0 && distancia < melhorDist {
+			melhorDist = distancia
+			melhorMov = opcao.movimentoAFazer
+		}
+	}
+	return melhorMov
 }
 
 func hospitalMaisProximo(ponto Ponto) Hospital {
