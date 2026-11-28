@@ -52,6 +52,8 @@ func main() {
 	escritor = bufio.NewWriter(os.Stdout)
 
 	lerInicio()
+	distHospital = bfsHospitais()
+
 	fmt.Fprintln(escritor, "PRONTO")
 	escritor.Flush()
 
@@ -211,6 +213,7 @@ func direcao(x, y, alvoX, alvoY int) string {
 
 func lerInicio() {
 	inicio := lerCampos()
+	iniciarGrade(inteiro(inicio[1]), inteiro(inicio[2]))
 	expiraEm = make([][]int, inteiro(inicio[3])+1)
 
 	h := inteiro(lerCampos()[1])
@@ -227,7 +230,8 @@ func lerInicio() {
 
 	b := inteiro(lerCampos()[1])
 	for i := 0; i < b; i++ {
-		lerCampos()
+		c := lerCampos()
+		marcarBloqueio(inteiro(c[0]), inteiro(c[1]), inteiro(c[2]), inteiro(c[3]))
 	}
 
 	lerCampos()
