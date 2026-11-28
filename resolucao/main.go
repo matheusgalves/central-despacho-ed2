@@ -268,7 +268,7 @@ func melhorDosMelhores(chamadoComum, chamadoGrave *Chamado, ambulancia Ambulanci
 
 func calculaNota(chamado Chamado, ambulancia Ambulancia) float64 {
 	distanciaAteChamado := ambulancia.ponto().manhattan(chamado.ponto())
-	distanciaChamadoAteHospital := hospitalMaisProximo(chamado.ponto()).ponto().manhattan(chamado.ponto())
+	distanciaChamadoAteHospital := int(distHospital[celula(chamado.X, chamado.Y)])
 
 	return float64(chamado.Valor) / float64(distanciaAteChamado+distanciaChamadoAteHospital+1)
 }
