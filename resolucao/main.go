@@ -274,7 +274,6 @@ func passoParaHospital(ambulancia Ambulancia) string {
 		}
 
 		distancia := distHospital[celula(x, y)]
-		// maior ou igual a zero: não é um bloqueio, que consideramos como -1 :)
 		if distancia >= 0 && distancia < melhorDist {
 			melhorDist = distancia
 			melhorMov = opcao.movimentoAFazer

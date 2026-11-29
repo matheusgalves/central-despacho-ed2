@@ -54,8 +54,6 @@ func (b *buscaCaminhos) retira() passoBusca {
 	return primeiro
 }
 
-// caminho usa A* e limita a busca aos movimentos disponíveis até o prazo.
-// O resultado contém as células após cada movimento, em ordem de execução.
 func (b *buscaCaminhos) caminho(origem, destino Ponto, limite int, buffer []int32) ([]int32, bool) {
 	if limite < 0 || !dentroDoMapa(origem.X, origem.Y) || !dentroDoMapa(destino.X, destino.Y) {
 		return buffer[:0], false
@@ -127,11 +125,8 @@ var bufferReavaliacao []int32
 var reservasTurno []int
 var descartadosBusca []int
 
-// Limita o trabalho extra por categoria e ambulância em cada turno.
 const maxTentativasPorCategoria = 4
 
-// A coleta usa pelo menos o turno atual, mesmo já estando na célula.
-// O transporte começa no turno seguinte ao recolhimento.
 func limiteParaColeta(c Chamado, turno int) int {
 	distanciaEntrega := int(distHospital[celula(c.X, c.Y)])
 	if distanciaEntrega < 0 {
@@ -152,8 +147,6 @@ func proximoAlcancavel(arvore *KDTree, a Ambulancia, turno int, notaMinima float
 		if limite < 1 {
 			continue
 		}
-		// Não estende a busca por nota: a tentativa seguinte só ocorre
-		// quando o trajeto real é inviável.
 		if taxaDaRota(*c, a.ponto().manhattan(c.ponto())) <= notaMinima {
 			return nil, nil
 		}
@@ -173,7 +166,6 @@ func taxaDaRota(c Chamado, movimentos int) float64 {
 func planejarRota(a Ambulancia, turno int) {
 	rota := &rotas[a.ID]
 	posicao := int32(celula(a.X, a.Y))
-	// Só confirma o passo após receber a posição real do servidor.
 	if rota.alvo.ID != 0 && rota.indice < len(rota.celulas) && posicao == rota.celulas[rota.indice] {
 		rota.indice++
 		rota.origem = posicao

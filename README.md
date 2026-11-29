@@ -132,3 +132,137 @@ Alternativa descartada: calcular o hospital mais próximo de cada chamado
 na inserção. Também é O(H), mas para os ~1000 chamados novos de cada turno
 do estresse, enquanto a varredura sob demanda só olha os candidatos que
 realmente são avaliados.
+
+# Etapa 2
+
+Na etapa 2 o mapa tem bloqueios, e a distância de
+Manhattan deixa de ser a distância real, então o caminho mais curto deve contornar os
+bloqueios. O que mudou em relação à etapa 1:
+
+- as ambulâncias passam a andar por caminhos que desviam dos bloqueios
+  (antes andavam em linha reta e geravam infrações);
+- a nota usa a distância real até o hospital e o tamanho real do caminho
+  até o chamado;
+- o hospital de cada ambulância ocupada sai de uma BFS feita no preparo,
+  e não mais de uma varredura em Manhattan;
+- a tabela hash guarda também se o chamado é grave, e a remoção vai direto
+  à árvore certa;
+- a ambulância guarda a rota entre turnos e só troca de alvo por um com
+  nota maior;
+- duas ambulâncias da equipe não disputam mais o mesmo chamado: vence a
+  mais próxima pelo caminho real.
+
+As KD-Trees, a lista por prazo e a remoção preguiçosa dos comuns vencidos
+continuam como na etapa 1.
+
+## Representar o mapa com bloqueios
+
+Estrutura: grade implícita. Cada célula livre é um vértice do grafo e se
+liga às até 4 vizinhas (norte, sul, leste, oeste) dentro do mapa e não
+bloqueadas; todo passo custa 1. Só é guardado um slice de bool com uma
+posição por célula (índice y * largura + x), marcado no INICIO a partir
+dos retângulos de BLOQUEIOS (cantos incluídos).
+
+Custo: marcar os bloqueios é O(células bloqueadas), uma vez. Consultar se
+uma célula é livre e calcular seus vizinhos é O(1).
+
+Alternativa descartada: grafo com listas de adjacência. No estresse são 4
+milhões de células e até 16 milhões de arestas: um slice por vértice seria
+muita memória e milhões de objetos com ponteiros para o coletor de lixo
+percorrer, o que já foi a causa dos picos de tempo na etapa 1.
+
+## Achar o hospital mais próximo, pelo caminho real
+
+Estrutura: BFS com várias origens. Todos os hospitais entram na fila ao
+mesmo tempo, com distância 0, e a busca se espalha pela grade. Como as
+células saem da fila em ordem de distância, cada célula é alcançada
+primeiro pelo hospital mais próximo dela. O resultado é um slice de int32
+com a distância de cada célula até o hospital mais próximo (-1 para
+bloqueios). A fila é um slice com um índice de início, com capacidade
+para todas as células, para nunca realocar.
+
+Custo: O(células), uma vez no preparo (medido: cerca de 38 ms no estresse, de
+2000 ms disponíveis). Durante o jogo, tudo é O(1):
+- a ambulância ocupada anda para o vizinho com distância menor e chega ao
+  hospital mais próximo pelo caminho mais curto, sem entrar em bloqueios;
+- a parcela "distância do chamado ao hospital" da nota é uma consulta.
+
+A BFS basta (em vez de Dijkstra) porque todos os passos custam 1.
+
+Alternativa descartada: uma BFS por hospital. Daria o mesmo resultado
+com até 20 vezes mais trabalho e ainda exigiria comparar os resultados
+célula a célula.
+
+## Levar a ambulância livre até o chamado
+
+Estrutura: A* sobre a grade, com a distância de Manhattan como
+estimativa do que falta. A busca expande primeiro as células com menor
+f = passos andados + estimativa. Como Manhattan nunca é maior que o
+caminho real, o primeiro caminho que chega ao chamado é o mais curto. A
+fila de prioridade é um heap binário próprio,
+e as distâncias, os pais e as marcas de visita ficam em slices do tamanho
+do mapa, criados uma vez. Uma marca de geração (o número da busca) evita
+limpar esses slices a cada busca. A busca devolve o caminho inteiro.
+
+Custo: proporcional ao caminho e ao contorno dos bloqueios, e não à área
+explorada. A busca recebe um limite de passos e descarta qualquer célula
+cujo f passe dele, então um chamado inalcançável a tempo é abandonado
+cedo. Memória: três slices de 32 bits do tamanho do mapa.
+
+Alternativa descartada: BFS a partir da ambulância até o chamado. Ela se
+espalha em todas as direções: para um grave a 80 passos, seriam ~13 mil
+células por ambulância e por turno, enquanto o A* vai quase direto ao
+alvo.
+
+## Escolher o chamado usando a distância real
+
+Estrutura: a árvore propõe e o A* confere. Para cada árvore (graves e
+comuns), a KD-Tree devolve o chamado mais próximo em Manhattan que ainda
+não foi descartado, e o A* procura um caminho com o limite daquele
+chamado. Se não houver, o candidato é descartado e a árvore propõe o
+próximo, até 4 tentativas por árvore. O limite é o menor entre o prazo do
+chamado e o tempo que ainda permite entregá-lo no hospital antes do fim
+da partida. A nota usa o tamanho real do caminho do A*.
+
+Custo: até 4 buscas na árvore e 4 A* por árvore e por ambulância livre.
+Como Manhattan nunca é maior que o caminho real, um candidato que a nota
+otimista (com Manhattan) já não supera a melhor encontrada encerra a
+procura sem rodar o A*.
+
+Alternativa descartada: escolher só por Manhattan, como na etapa 1. Um
+chamado atrás de um muro longo parece perto, e a ambulância gastaria a
+viagem num chamado que talvez nem dê tempo de recolher.
+
+## Manter a rota entre turnos
+
+Estrutura: cada ambulância guarda o alvo, as células do caminho e em que
+ponto dele está. O avanço só é confirmado quando a posição informada pelo
+servidor bate com a célula esperada. A rota é descartada se o alvo foi
+recolhido ou venceu, se a ambulância não está onde deveria ou se o
+caminho restante não cabe mais no limite. A cada turno, os novos
+candidatos são comparados com a rota atual, e ela só é trocada por um
+chamado de nota maior.
+
+Custo: seguir a rota é O(1) por turno; buscas novas só quando um
+candidato tem chance de superar a nota atual.
+
+Alternativa descartada: refazer o A* para o mesmo alvo a cada turno, que
+repetiria a busca sem mudar a decisão. E manter o alvo fixo até chegar,
+como numa versão da etapa 1, ignorando chamados melhores que surgem no
+caminho (aquela versão fez ~30% menos pontos que o bot ingênuo).
+
+## Evitar que duas ambulâncias da equipe sigam para o mesmo chamado
+
+Estrutura: coordenação em três passos por turno. Cada ambulância livre
+propõe uma rota sem saber das outras. Quando várias querem o mesmo
+chamado, vence a de menor distância real restante (o id desempata), e os
+alvos das vencedoras ficam reservados no turno. As perdedoras refazem o
+planejamento com essas reservas entre os chamados descartados.
+
+Custo: comparar as propostas é O(ambulâncias²) (até 100 no estresse), mais
+um novo planejamento para cada perdedora.
+
+Alternativa descartada: reservar na ordem em que as ambulâncias são
+processadas, como medido na etapa 1. Ali o chamado ficava com a primeira
+ambulância do laço, não com a mais próxima, e a reserva só deu +2,7% no
+medio e nenhum ganho no estresse.

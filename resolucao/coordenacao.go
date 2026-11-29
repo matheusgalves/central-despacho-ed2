@@ -2,9 +2,6 @@ package main
 
 var perdeuDisputa []bool
 
-// coordenarAlvos primeiro deixa cada ambulância propor uma rota.
-// Em disputas, vence a menor distância real restante; o ID desempata.
-// As perdedoras replanejam com os alvos vencedores reservados.
 func coordenarAlvos(turno int, ambulancias []Ambulancia) {
 	reservasTurno = reservasTurno[:0]
 	if len(perdeuDisputa) != len(rotas) {
@@ -42,7 +39,6 @@ func coordenarAlvos(turno int, ambulancias []Ambulancia) {
 		}
 	}
 
-	// Só modifica as propostas depois de identificar todos os vencedores.
 	for _, a := range ambulancias {
 		rota := &rotas[a.ID]
 		if !perdeuDisputa[a.ID] {
